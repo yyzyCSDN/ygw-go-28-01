@@ -39,7 +39,7 @@ func (s *Store) Reserve(key, pipelineID string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if _, ok := s.reserved[key]; ok {
-		return true
+		return false
 	}
 	s.reserved[key] = pipelineID
 	return true
@@ -49,6 +49,9 @@ func (s *Store) Reserve(key, pipelineID string) bool {
 func (s *Store) SavePipeline(p model.Pipeline) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if _, exists := s.pipelines[p.ID]; exists {
+		return ErrPipelineExists
+	}
 	s.pipelines[p.ID] = p
 	for _, job := range p.Jobs {
 		s.jobs[job.ID] = job
@@ -255,26 +258,4 @@ func (s *Store) UpdatePipeline(p model.Pipeline) error {
 	}
 	s.pipelines[p.ID] = p
 	return nil
-}
-
-// OverwritePipeline replaces a stored pipeline and resets its jobs.
-func (s *Store) OverwritePipeline(p model.Pipeline) error {
-	s.pipelines[p.ID] = p
-	for _, job := range p.Jobs {
-		s.jobs[job.ID] = job
-	}
-	return nil
-}
-
-// ResetJobs rewinds every non-terminal job of a pipeline to queued.
-func (s *Store) ResetJobs(pipelineID string) int {
-	count := 0
-	for _, job := range s.jobs {
-		if job.PipelineID == pipelineID && !job.Terminal() {
-			job.State = model.JobQueued
-			s.jobs[job.ID] = job
-			count++
-		}
-	}
-	return count
 }

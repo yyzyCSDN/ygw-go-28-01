@@ -122,7 +122,9 @@ func (s *Service) Trigger(ctx context.Context, definition model.Pipeline, key st
 	}
 	definition.Stages = normalized
 	definition.Jobs = jobMap
-	_ = s.store.SavePipeline(definition)
+	if err := s.store.SavePipeline(definition); err != nil {
+		return model.Pipeline{}, false, err
+	}
 	if s.pipelineID == "" {
 		s.pipelineID = pipelineID
 	}
