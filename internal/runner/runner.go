@@ -110,7 +110,6 @@ func (p *Pool) Submit(jobID, runnerID string, epoch uint64, artifacts []string, 
 		return model.Job{}, ErrLeaseConflict
 	}
 	now := p.now()
-	_ = p.store.RecordCheckpoint()
 	if cause == nil {
 		job.Artifacts = append(job.Artifacts, artifacts...)
 	}
@@ -131,6 +130,13 @@ func (p *Pool) Submit(jobID, runnerID string, epoch uint64, artifacts []string, 
 	if err := p.store.UpdateJob(job); err != nil {
 		return model.Job{}, err
 	}
+	// Checkpoint only after the terminal state is persisted so crash
+	// recovery never replays an already-finished job. A pre-commit
+	// checkpoint snapshots a job that is still running under an active
+	// lease; ReapExpired would then treat that lease as expired on
+	// recovery and re-queue the job, re-running work that had already
+	// succeeded.
+	_ = p.store.RecordCheckpoint()
 	return job, nil
 }
 
