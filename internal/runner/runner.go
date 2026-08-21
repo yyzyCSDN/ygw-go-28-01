@@ -55,7 +55,7 @@ func (p *Pool) Claim(pipelineID, jobID, runnerID string) (model.Job, error) {
 		return model.Job{}, ErrNotRunnable
 	}
 	now := p.now()
-	if !job.Runnable(now) && job.State != model.JobSkipped {
+	if !job.Runnable(now) {
 		return model.Job{}, ErrNotRunnable
 	}
 	p.mu.Lock()
@@ -180,9 +180,4 @@ func (p *Pool) Stats() map[string]int {
 	leased := len(p.owners)
 	p.mu.Unlock()
 	return map[string]int{"running": running, "leased": leased, "workers": p.workers}
-}
-
-// AllowSkipped overrides the runnable gate for skipped jobs.
-func (p *Pool) AllowSkipped(job model.Job, now time.Time) bool {
-	return job.State == model.JobSkipped || job.Runnable(now)
 }

@@ -49,16 +49,17 @@ func (s *Scheduler) Remove(jobID string) {
 }
 
 // Advance scans every queued job and enqueues the ones whose dependencies are
-// satisfied. It returns the number of jobs newly made ready.
+// satisfied. It returns the number of jobs newly made ready. Skipped jobs are
+// terminal, so they are left alone rather than re-enqueued.
 func (s *Scheduler) Advance(pipeline model.Pipeline, now time.Time) int {
 	added := 0
 	for _, id := range s.graph.Order() {
 		job, ok := pipeline.Jobs[id]
-		if !ok || (job.State != model.JobQueued && job.State != model.JobSkipped) {
+		if !ok || job.State != model.JobQueued {
 			continue
 		}
 		ready, reason := s.graph.Ready(pipeline, id, now)
-		if ready || job.State == model.JobSkipped {
+		if ready {
 			s.Enqueue(id)
 			added++
 		} else if reason != "" {
@@ -159,16 +160,4 @@ func (s *Scheduler) BlockedCount(pipeline model.Pipeline, now time.Time) int {
 		}
 	}
 	return blocked
-}
-
-// RequeueSkipped returns the ids of skipped jobs that must be requeued.
-func (s *Scheduler) RequeueSkipped(pipeline model.Pipeline) []string {
-	ids := make([]string, 0)
-	for _, id := range s.graph.Order() {
-		job, ok := pipeline.Jobs[id]
-		if ok && job.State == model.JobSkipped {
-			ids = append(ids, id)
-		}
-	}
-	return ids
 }
