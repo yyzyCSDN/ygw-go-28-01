@@ -232,13 +232,8 @@ func (s *Service) Recover(ctx context.Context, now time.Time) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	recovered := s.store.JobsByState(model.JobRunning)
+	recovered := s.pool.ReapExpired(now)
 	for _, job := range recovered {
-		job.State = model.JobQueued
-		job.Owner = ""
-		job.LeaseUntil = time.Time{}
-		job.NextAttempt = now
-		_ = s.store.UpdateJob(job)
 		s.scheduler.Enqueue(job.ID)
 	}
 	for _, job := range s.store.JobsByState(model.JobQueued) {
@@ -381,15 +376,4 @@ func (s *Service) SkipStage(pipelineID, stage string) int {
 // DependencyChain returns the transitive dependencies of one job.
 func (s *Service) DependencyChain(jobID string) []string {
 	return s.graph.Ancestors(jobID)
-}
-
-// resetRunning marks every running job as queued after a crash.
-func (s *Service) resetRunning(now time.Time) []model.Job {
-	jobs := s.store.JobsByState(model.JobRunning)
-	for i := range jobs {
-		jobs[i].State = model.JobQueued
-		jobs[i].NextAttempt = now
-		_ = s.store.UpdateJob(jobs[i])
-	}
-	return jobs
 }

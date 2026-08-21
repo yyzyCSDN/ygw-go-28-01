@@ -146,6 +146,9 @@ func (p *Pool) Execute(job model.Job) ([]string, error) {
 func (p *Pool) ReapExpired(now time.Time) []model.Job {
 	recovered := make([]model.Job, 0)
 	for _, job := range p.store.JobsByState(model.JobRunning) {
+		if job.LeaseUntil.After(now) {
+			continue
+		}
 		job.State = model.JobQueued
 		job.Owner = ""
 		job.LeaseUntil = time.Time{}
