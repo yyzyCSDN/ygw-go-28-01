@@ -32,16 +32,7 @@ func (g *Gate) Satisfied(pipelineID, gateJobID string) bool {
 	if !ok {
 		return false
 	}
-	for _, depID := range g.graph.Dependencies(gateJobID) {
-		dep, exists := pipeline.Jobs[depID]
-		if !exists {
-			continue
-		}
-		if dep.State != model.JobSucceeded {
-			return false
-		}
-	}
-	return true
+	return g.graph.JoinCount(pipeline, gateJobID) == 0
 }
 
 // Release marks a satisfied gate job as succeeded so the next stage can run.

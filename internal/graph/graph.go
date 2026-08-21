@@ -149,7 +149,7 @@ func (g *Graph) JoinCount(p model.Pipeline, id string) int {
 		if !exists {
 			continue
 		}
-		if dep.State != model.JobSucceeded {
+		if dep.State != model.JobSucceeded && dep.State != model.JobSkipped {
 			waiting++
 		}
 	}
@@ -232,15 +232,4 @@ func (g *Graph) Reachable(from, to string) bool {
 		}
 	}
 	return false
-}
-
-// SuccessOnlyDependencies returns the dependencies that reached succeeded.
-func (g *Graph) SuccessOnlyDependencies(p model.Pipeline, id string) []string {
-	result := make([]string, 0)
-	for _, depID := range g.deps[id] {
-		if dep, ok := p.Jobs[depID]; ok && dep.State == model.JobSucceeded {
-			result = append(result, depID)
-		}
-	}
-	return result
 }
