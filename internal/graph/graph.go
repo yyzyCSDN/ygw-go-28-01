@@ -132,10 +132,8 @@ func (g *Graph) Ready(p model.Pipeline, id string, now time.Time) (bool, string)
 		switch dep.State {
 		case model.JobSucceeded, model.JobSkipped:
 			continue
-		case model.JobFailed:
+		case model.JobFailed, model.JobCanceled:
 			return false, "dependency " + depID + " did not succeed"
-		case model.JobCanceled:
-			return false, ""
 		default:
 			return false, ""
 		}

@@ -27,19 +27,26 @@ func New(st *store.Store, g *graph.Graph, now func() time.Time) *Propagator {
 func (p *Propagator) Propagate(pipelineID, origin string) int {
 	seen := make(map[string]bool)
 	visited := 0
-	for _, downstream := range p.graph.Downstream(origin) {
-		if seen[downstream] {
-			continue
+	var visit func(string)
+	visit = func(id string) {
+		if seen[id] {
+			return
 		}
-		seen[downstream] = true
-		job, ok := p.store.Job(downstream)
+		seen[id] = true
+		job, ok := p.store.Job(id)
 		if !ok || job.Terminal() {
-			continue
+			return
 		}
 		job.State = model.JobCanceled
 		job.UpdatedAt = p.now()
 		_ = p.store.UpdateJob(job)
 		visited++
+		for _, downstream := range p.graph.Downstream(id) {
+			visit(downstream)
+		}
+	}
+	for _, downstream := range p.graph.Downstream(origin) {
+		visit(downstream)
 	}
 	return visited
 }
