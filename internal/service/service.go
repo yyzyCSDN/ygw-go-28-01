@@ -367,6 +367,7 @@ func (s *Service) SkipStage(pipelineID, stage string) int {
 		job.UpdatedAt = s.now()
 		job.FinishedAt = s.now()
 		_ = s.store.UpdateJob(job)
+		s.scheduler.Remove(job.ID)
 		skipped++
 	}
 	return skipped
