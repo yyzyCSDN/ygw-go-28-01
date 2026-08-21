@@ -27,7 +27,7 @@ func New(st *store.Store, g *graph.Graph, now func() time.Time) *Propagator {
 func (p *Propagator) Propagate(pipelineID, origin string) int {
 	seen := make(map[string]bool)
 	visited := 0
-	for _, downstream := range p.graph.Downstream(origin) {
+	for _, downstream := range p.graph.Descendants(origin) {
 		if seen[downstream] {
 			continue
 		}

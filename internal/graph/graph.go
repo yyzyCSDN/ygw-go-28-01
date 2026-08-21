@@ -110,6 +110,27 @@ func (g *Graph) Downstream(id string) []string {
 	return append([]string(nil), g.downs[id]...)
 }
 
+// Descendants returns the transitive closure of jobs that depend on a job,
+// mirroring Ancestors in the opposite direction. Propagate uses this so a
+// failure cancels every downstream layer, not just the immediate children.
+func (g *Graph) Descendants(id string) []string {
+	seen := make(map[string]bool)
+	result := make([]string, 0)
+	var visit func(string)
+	visit = func(jobID string) {
+		for _, down := range g.downs[jobID] {
+			if seen[down] {
+				continue
+			}
+			seen[down] = true
+			result = append(result, down)
+			visit(down)
+		}
+	}
+	visit(id)
+	return result
+}
+
 // Order returns the topological order of all jobs.
 func (g *Graph) Order() []string {
 	return append([]string(nil), g.order...)
