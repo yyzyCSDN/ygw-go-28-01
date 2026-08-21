@@ -210,7 +210,7 @@ func (s *Service) runJob(job model.Job, now time.Time) {
 	}
 	if s.retry.ShouldRetry(terminal.Attempt) {
 		terminal.State = model.JobQueued
-		terminal.NextAttempt = now
+		terminal.NextAttempt = s.retry.NextAttempt(terminal.Attempt, now)
 		terminal.Artifacts = nil
 		terminal.Owner = ""
 		terminal.LeaseUntil = time.Time{}

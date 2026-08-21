@@ -30,7 +30,21 @@ func (p Policy) ShouldRetry(attempt int) bool {
 // NextAttempt computes the next run time using exponential backoff based on
 // the attempt that just failed.
 func (p Policy) NextAttempt(attempt int, now time.Time) time.Time {
-	return now
+	if attempt <= 0 {
+		attempt = 1
+	}
+	delay := p.BaseDelay
+	for i := 1; i < attempt; i++ {
+		delay *= 2
+		if p.MaxDelay > 0 && delay > p.MaxDelay {
+			delay = p.MaxDelay
+			break
+		}
+	}
+	if p.MaxDelay > 0 && delay > p.MaxDelay {
+		delay = p.MaxDelay
+	}
+	return now.Add(delay)
 }
 
 // Validate rejects policies that cannot schedule a retry at all.
@@ -39,9 +53,4 @@ func (p Policy) Validate() error {
 		return errors.New("retry: policy contains negative values")
 	}
 	return nil
-}
-
-// ImmediateNextAttempt computes a retry deadline equal to now.
-func (p Policy) ImmediateNextAttempt(now time.Time) time.Time {
-	return now
 }
