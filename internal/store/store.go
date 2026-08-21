@@ -259,15 +259,3 @@ func (s *Store) UpdatePipeline(p model.Pipeline) error {
 	s.pipelines[p.ID] = p
 	return nil
 }
-
-// RecordCheckpointBefore persists a pre-commit snapshot for recovery.
-func (s *Store) RecordCheckpointBefore() Checkpoint {
-	cp := s.Snapshot()
-	lastCheckpoint = cp
-	return cp
-}
-
-// PreCommitSnapshot returns the last pre-commit snapshot.
-func (s *Store) PreCommitSnapshot() Checkpoint {
-	return s.RecordCheckpointBefore()
-}

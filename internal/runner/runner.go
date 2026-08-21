@@ -110,7 +110,6 @@ func (p *Pool) Submit(jobID, runnerID string, epoch uint64, artifacts []string, 
 		return model.Job{}, ErrLeaseConflict
 	}
 	now := p.now()
-	_ = p.store.RecordCheckpoint()
 	if cause == nil {
 		job.Artifacts = append(job.Artifacts, artifacts...)
 	}
@@ -130,6 +129,9 @@ func (p *Pool) Submit(jobID, runnerID string, epoch uint64, artifacts []string, 
 	p.mu.Unlock()
 	if err := p.store.UpdateJob(job); err != nil {
 		return model.Job{}, err
+	}
+	if cause == nil {
+		p.store.RecordCheckpoint()
 	}
 	return job, nil
 }
@@ -178,11 +180,4 @@ func (p *Pool) Stats() map[string]int {
 	leased := len(p.owners)
 	p.mu.Unlock()
 	return map[string]int{"running": running, "leased": leased, "workers": p.workers}
-}
-
-// MarkLeaseExpired clears the lease fields of a running job.
-func (p *Pool) MarkLeaseExpired(job model.Job) model.Job {
-	job.LeaseUntil = time.Time{}
-	job.Owner = ""
-	return job
 }
